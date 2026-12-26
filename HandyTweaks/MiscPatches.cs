@@ -989,10 +989,17 @@ namespace HandyTweaks
         }
     }
 
-    [HarmonyPatch(typeof(MyRoomsIntMain), "HasCreativePointsLimitReached")]
+    [HarmonyPatch(typeof(MyRoomsIntMain))]
     static class Patch_ReachedCreativeLimit
     {
+        [HarmonyPatch("HasCreativePointsLimitReached")]
         static void Postfix(ref bool __result) => __result &= !Main.InfiniteCreativity;
+        [HarmonyPatch("pRoomObjectCount", MethodType.Getter)]
+        static void Postfix(ref int __result)
+        {
+            if (Main.InfiniteCreativity)
+                __result = 0;
+        }
     }
 
     [HarmonyPatch(typeof(FogController), "Update")]
@@ -1120,6 +1127,81 @@ namespace HandyTweaks
                     File.AppendAllText("bad player names.log", $"ID: {__instance.pUserID}\n - Name: {name}\n         {markers}\n");
                     return;
                 }
+        }
+    }
+
+    [HarmonyPatch(typeof(KAUIStoreChoose3D), "OnPurchaseItem")]
+    static class Patch_PurchaseItem
+    {
+        static bool Prefix(ItemData itemData) => !(Main.DisableEquipItemOnPurchase && KAUIStore.GetPreviewCategory(itemData) == StorePreviewCategory.Avatar);
+    }
+
+    [HarmonyPatch(typeof(UiMyRoomBuilder),"Update")]
+    static class Patch_RoomBuilderRaycast
+    {
+        static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+        {
+            foreach (var i in instructions)
+            {
+                if (i.operand is MethodInfo m && m.Name == "Raycast")
+                    yield return new CodeInstruction(OpCodes.Call,AccessTools.Method(typeof(Patch_RoomBuilderRaycast),nameof(EditLayer)));
+                yield return i;
+            }
+        }
+        static int EditLayer(int layer)
+        {
+            if (Main.MoreBuildingArea)
+                layer |= 1 | (1 << LayerMask.NameToLayer("Floor")) | (1 << LayerMask.NameToLayer("Wall"));
+            return layer;
+        }
+    }
+
+    [HarmonyPatch(typeof(FarmItem))]
+    static class Patch_ItemSnapping
+    {
+        static object _obj = new object();
+        static ConditionalWeakTable<FarmItem, object> changed = new ConditionalWeakTable<FarmItem, object>();
+
+        [HarmonyPatch("Awake")]
+        [HarmonyPrefix]
+        static void Awake_Prefix(FarmItem __instance)
+        {
+            if (Main.DisableFarmItemSnapping && __instance._SnapToGrids && !(__instance is FarmSlot))
+            {
+                if (!changed.TryGetValue(__instance,out _))
+                    changed.Add(__instance, _obj);
+                __instance._SnapToGrids = false;
+            }
+        }
+
+        [HarmonyPatch("Update")]
+        [HarmonyPrefix]
+        static void Update_Prefix(FarmItem __instance)
+        {
+            if (Main.DisableFarmItemSnapping == __instance._SnapToGrids && (Main.DisableFarmItemSnapping || changed.TryGetValue(__instance, out _)) && !(__instance is FarmSlot))
+            {
+                if (__instance._SnapToGrids)
+                    changed.Remove(__instance);
+                else if (!changed.TryGetValue(__instance, out _))
+                    changed.Add(__instance, _obj);
+                __instance._SnapToGrids ^= true;
+            }
+        }
+    }
+
+    [HarmonyPatch(typeof(GridManager), "GetGridCellfromPoint")] // Makes it so the MoreBuildingArea mode clamps snapping objects within the grid
+    static class Patch_GetCell
+    {
+        static void Prefix(GridManager __instance, ref Vector3 inPoint)
+        {
+            if (Main.MoreBuildingArea)
+            {
+                var min = __instance.transform.position;
+                var maxX = min.x + __instance.mGridCellWidth * __instance._Rows - 1;
+                var maxZ = min.z + __instance.mGridCellLength * __instance._Cols - 1;
+                inPoint.x = Mathf.Clamp(inPoint.x, min.x, maxX);
+                inPoint.z = Mathf.Clamp(inPoint.z, min.z, maxZ);
+            }
         }
     }
 }

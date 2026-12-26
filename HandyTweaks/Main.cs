@@ -28,7 +28,7 @@ namespace HandyTweaks
     [BepInPlugin("com.aidanamite.HandyTweaks", "Handy Tweaks", VERSION)]
     public class Main : BaseUnityPlugin
     {
-        public const string VERSION = "1.6.4";
+        public const string VERSION = "1.6.5";
 
         [ConfigField(Description = "Automatically does all available actions on the farm when pressed")]
         public static KeyCode DoFarmStuff = KeyCode.KeypadMinus;
@@ -40,6 +40,10 @@ namespace HandyTweaks
         public static bool DoFarmStuffOnTimer = false;
         [ConfigField(Description = "Disables collision checks when placing stuff in your farms or rooms")]
         public static bool CanPlaceAnywhere = false;
+        [ConfigField(Description = "Allows placing farm and room objects on more surfaces")]
+        public static bool MoreBuildingArea = false;
+        [ConfigField(Description = "Disables snapping for most farm items (not crop plots). WARNING: some objects may take issue with this")]
+        public static bool DisableFarmItemSnapping = false;
         [ConfigField(Description = "Automatically selects the correct answer for quizzes and trivia thoughout the game.")]
         public static bool SkipTrivia = false;
         [ConfigField(Description = "While held, equipping a different item on your viking will not change the model on your character")]
@@ -54,6 +58,8 @@ namespace HandyTweaks
         public static bool InfiniteZoom = false;
         [ConfigField(Description = "Multiplies the speed that you zoom in and out")]
         public static float ZoomSpeed = 1;
+        [ConfigField(Description = "Makes it so when you purchase player gear, it is not automatically equipped")]
+        public static bool DisableEquipItemOnPurchase = false;
         [ConfigField(Description = "Makes it so your dragon doesn't unequip its selected skin when you modify the colours")]
         public static bool DisableDragonAutomaticSkinUnequip = true;
         [ConfigField(Description = "Allows you to use name and colour customization on special dragons like Toothless, Lightfury and the Nightlights")]
